@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>邮件读取系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --secondary-color: #3a0ca3;
+            --success-color: #4cc9f0;
+            --light-bg: #f8f9fa;
+            --card-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            background-color: var(--light-bg);
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh;
+            padding-top: 10px;
+            padding-bottom: 20px;
+        }
+
+        /* 头部样式 */
+        .header-container {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 10px;
+            padding: 12px 15px;
+            margin-bottom: 15px;
+            box-shadow: var(--card-shadow);
+        }
+
+        .header-title {
+            color: white;
+            font-weight: 600;
+            margin: 0;
+            font-size: 1.4rem;
+        }
+
+        .buy-btn {
+            background: linear-gradient(to right, #ff6b6b, #ff8e53);
+            border: none;
+            color: white;
+            font-weight: 500;
+            padding: 5px 12px;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+            font-size: 0.85rem;
+        }
+
+        .buy-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
+        }
+
+        /* 导入区域样式 */
+        .import-container {
+            margin-bottom: 15px;
+        }
+
+        .import-card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: var(--card-shadow);
+            overflow: hidden;
+        }
+
+        .import-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 8px 12px;
+        }
+
+        .import-header h5 {
+            margin: 0;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .file-upload-area {
+            border: 2px dashed #dee2e6;
+            border-radius: 8px;
+            padding: 15px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .file-upload-area:hover {
+            border-color: var(--primary-color);
+            background-color: rgba(67, 97, 238, 0.05);
+        }
+
+        .file-upload-area.dragover {
+            border-color: #4cc9f0;
+            background-color: rgba(76, 201, 240, 0.1);
+        }
+
+        .file-input-hidden {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .token-textarea {
+            font-family: 'Courier New', monospace;
+            font-size: 0.75rem;
+            height: 100px;
+            resize: none;
+            border-radius: 8px;
+        }
+
+        .parse-btn {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            color: white;
+            font-weight: 500;
+            width: 100%;
+            padding: 8px;
+            border-radius: 8px;
+            margin-top: 10px;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .parse-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(67, 97, 238, 0.3);
+        }
+
+        .parse-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        /* 统计信息样式 - 放在文件上传区域下方 */
+        .upload-stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: white;
+            border-radius: 6px;
+            padding: 6px 10px;
+            margin-top: 5px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            font-size: 0.8rem;
+        }
+
+        .upload-stats span {
+            display: flex;
+            align-items: center;
+        }
+
+        .upload-stats i {
+            margin-right: 5px;
+            font-size: 0.9rem;
+        }
+
+        /* 邮箱列表样式 */
+        .email-list-container {
+            margin-bottom: 15px;
+        }
+
+        .email-list-card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: var(--card-shadow);
+            overflow: hidden;
+        }
+
+        .email-list-header {
+            background: linear-gradient(135deg, #4cc9f0, #3a86ff);
+            color: white;
+            padding: 8px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .email-list-header h5 {
+            margin: 0;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .header-btn {
+            background-color: rgba(255, 255, 255, 0.9);
+            border: none;
+            border-radius: 5px;
+            padding: 4px 8px;
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            transition: all 0.2s ease;
+        }
+
+        .header-btn:hover {
+            background-color: white;
+            transform: translateY(-1px);
+        }
+
+        .debug-btn {
+            color: #666;
+        }
+
+        .refresh-btn {
+            color: var(--primary-color);
+        }
+
+        .clear-btn {
+            color: #ff6b6b;
+        }
+
+        .email-card {
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            transition: all 0.3s ease;
+            background-color: white;
+            overflow: hidden;
+        }
+
+        .email-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .email-header {
+            background-color: #f8f9fa;
+            padding: 6px 8px;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .email-name {
+            font-weight: 500;
+            font-size: 0.85rem;
+            color: #333;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .email-status {
+            font-size: 0.65rem;
+            padding: 2px 5px;
+            border-radius: 3px;
+        }
+
+        .email-body {
+            padding: 8px;
+        }
+
+        .email-time {
+            font-size: 0.65rem;
+            color: #6c757d;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+        }
+
+        .email-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+        }
+
+        .email-btn {
+            padding: 4px 6px;
+            font-size: 0.7rem;
+            border-radius: 4px;
+            border: none;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .email-btn i {
+            margin-right: 3px;
+            font-size: 0.75rem;
+        }
+
+        .btn-recent {
+            background-color: var(--primary-color);
+        }
+
+        .btn-recent:hover {
+            background-color: #3a56d4;
+        }
+
+        .btn-all {
+            background-color: #4cc9f0;
+        }
+
+        .btn-all:hover {
+            background-color: #3db5d9;
+        }
+
+        .btn-delete {
+            background-color: #ff6b6b;
+            grid-column: span 2;
+        }
+
+        .btn-delete:hover {
+            background-color: #ff5252;
+        }
+
+        /* 空状态样式 */
+        .empty-state {
+            text-align: center;
+            padding: 20px 15px;
+            color: #6c757d;
+        }
+
+        .empty-state i {
+            font-size: 2rem;
+            margin-bottom: 8px;
+            color: #dee2e6;
+        }
+
+        /* 模态框样式 */
+        .modal-lg-custom {
+            max-width: 95%;
+        }
+
+        .email-content-iframe {
+            width: 100%;
+            height: 400px;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            background: white;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .header-title {
+                font-size: 1.1rem;
+            }
+
+            .buy-btn {
+                padding: 4px 10px;
+                font-size: 0.75rem;
+            }
+
+            .file-upload-area, .token-textarea {
+                height: 90px;
+            }
+
+            .file-upload-area h5 {
+                font-size: 0.85rem;
+            }
+
+            .email-actions {
+                grid-template-columns: 1fr;
+            }
+
+            .btn-delete {
+                grid-column: span 1;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .container {
+                padding-left: 8px;
+                padding-right: 8px;
+            }
+
+            .header-container {
+                padding: 10px 12px;
+            }
+
+            .email-card {
+                margin-bottom: 6px;
+            }
+
+            .header-actions {
+                flex-direction: column;
+                gap: 3px;
+            }
+
+            .header-btn {
+                padding: 3px 6px;
+                font-size: 0.7rem;
+            }
+        }
+
+        /* 加载动画 */
+        .spinner-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+        }
+
+        /* 标签页样式 */
+        .email-tab {
+            padding: 6px 10px;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+            background: coral;
+        }
+
+        .email-tab.active {
+            border-bottom: 2px solid var(--primary-color);
+            color: var(--primary-color);
+            font-weight: 500;
+        }
+
+        .email-tab:hover:not(.active) {
+            background-color: #f8f9fa;
+        }
+
+        /* 限制提示样式 */
+        .limit-warning {
+            background-color: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 6px;
+            padding: 8px 12px;
+            margin-bottom: 10px;
+            font-size: 0.8rem;
+            color: #856404;
+        }
+
+        .limit-warning i {
+            color: #ffc107;
+            margin-right: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部标题和购买按钮 -->
+        <div class="header-container">
+            <div class="row align-items-center">
+                <div class="col-8 col-md-10">
+                    <h1 class="header-title">
+                        <i class="bi bi-envelope-fill"></i> 邮件读取系统
+                    </h1>
+                </div>
+                <div class="col-4 col-md-2 text-end">
+                    <button class="buy-btn" onclick="window.open('https://wrpifa.com/', '_blank')">
+                        <i class="bi bi-cart-check"></i> 点击购买便宜邮箱
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 令牌导入区域 -->
+        <div class="import-container">
+            <div class="import-card">
+                <div class="import-header">
+                    <h5><i class="bi bi-key"></i> 导入令牌（可文件导入 也可以复制粘贴）</h5>
+                </div>
+                <div class="card-body p-3">
+                    <div class="row">
+                        <!-- 文件上传区域 -->
+                        <div class="col-md-6 mb-3 mb-md-0">
+                            <div class="file-upload-area" id="fileUploadArea">
+                                <input type="file" id="tokenFile" class="file-input-hidden" accept=".txt">
+                                <i class="bi bi-cloud-arrow-up fs-5 text-primary mb-1"></i>
+                                <h6 class="mb-1" style="font-size: 0.85rem;">点击或拖拽文件</h6>
+                                <p class="text-muted small mb-0" style="font-size: 0.7rem;">支持.txt文件，每行一个令牌</p>
+                            </div>
+                            <!-- 统计信息放在拖拽框下面 -->
+                            <div class="upload-stats">
+                                <span>
+                                    <i class="bi bi-mailbox text-primary"></i>
+                                    已导入: <span id="emailCount">0</span>
+                                </span>
+                                <span>
+                                    <i class="bi bi-check-circle text-success"></i>
+                                    有效: <span id="validCount">0</span>
+                                </span>
+                                <span>
+                                    <i class="bi bi-shield-exclamation text-warning"></i>
+                                    上限: <span id="maxLimit">20</span>
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- 文本输入区域 -->
+                        <div class="col-md-6">
+                            <div class="mb-2">
+                                <textarea
+                                    class="form-control token-textarea"
+                                    id="tokenTextarea"
+                                    placeholder="直接粘贴令牌（每行一个）  账号格式：账号----密码----clientId----授权码"
+                                ></textarea>
+                            </div>
+                            <button id="parseTokensBtn" class="parse-btn">
+                                <i class="bi bi-magic"></i> 解析令牌
+                            </button>
+                        </div>
+                    </div>
+                    <!-- 限制提示 -->
+                    <div id="limitWarning" class="limit-warning d-none">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <span>注意：每个用户最多只能添加 <strong>20</strong> 个邮箱，当前已添加 <span id="currentCount">0</span> 个</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 邮箱列表区域 -->
+        <div class="email-list-container">
+            <div class="email-list-card">
+                <div class="email-list-header">
+                    <h5><i class="bi bi-mailbox"></i> 已导入邮箱</h5>
+                    <div class="header-actions">
+                        <button id="clearAllBtn" class="header-btn clear-btn">
+                            <i class="bi bi-trash"></i> 清空所有
+                        </button>
+                        <button id="refreshListBtn" class="header-btn refresh-btn">
+                            <i class="bi bi-arrow-clockwise"></i> 刷新
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-3">
+                    <div id="loadingEmails" class="spinner-container d-none">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">加载中...</span>
+                        </div>
+                    </div>
+
+                    <div id="emailList" class="row g-2">
+                        <!-- 邮箱列表将动态加载到这里 -->
+                    </div>
+
+                    <div id="emptyListMessage" class="empty-state d-none">
+                        <i class="bi bi-inbox"></i>
+                        <h6 class="mb-2">暂无邮箱</h6>
+                        <p class="text-muted small">请先导入令牌</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 邮件详情模态框 -->
+    <div class="modal fade" id="emailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-lg-custom">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="emailModalTitle">
+                        <i class="bi bi-envelope"></i> 邮件详情
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="loadingEmail" class="spinner-container d-none">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">加载中...</span>
+                        </div>
+                        <p class="mt-2">正在加载邮件...</p>
+                    </div>
+
+                    <!-- 邮件标签页 -->
+                    <div id="emailTabs" class="d-flex border-bottom mb-3 overflow-auto" style="display: none !important;">
+                        <!-- 标签页将动态生成 -->
+                    </div>
+
+                    <div id="emailContent">
+                        <!-- 邮件内容将动态加载到这里 -->
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <div class="me-auto">
+                        <span id="emailCountBadge" class="badge bg-primary">0 封邮件</span>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">
+                        <i class="bi bi-x-circle"></i> 关闭
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <script>
+        // 当前选择的邮箱
+        let currentEmail = '';
+
+        // 页面加载完成后执行
+        $(document).ready(function() {
+            console.log('页面加载完成，开始初始化...');
+
+            // 首先加载邮箱列表
+            loadEmailList();
+
+            // 绑定事件
+            $('#parseTokensBtn').click(parseTokens);
+            $('#refreshListBtn').click(loadEmailList);
+            $('#clearAllBtn').click(clearAllEmails);
+            $('#debugBtn').click(debugSession);
+
+            // 文件上传相关事件
+            $('#tokenFile').change(handleFileSelect);
+            setupDragAndDrop();
+
+            // 更新统计信息（延迟执行，确保列表加载完成）
+            setTimeout(updateStats, 1000);
+
+            // 自动刷新列表（每30秒）
+            setInterval(loadEmailList, 30000);
+
+            console.log('初始化完成');
+        });
+
+        // 设置拖拽上传
+        function setupDragAndDrop() {
+            const uploadArea = $('#fileUploadArea');
+
+            uploadArea.on('dragover', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                $(this).addClass('dragover');
+            });
+
+            uploadArea.on('dragleave', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                $(this).removeClass('dragover');
+            });
+
+            uploadArea.on('drop', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                $(this).removeClass('dragover');
+
+                const files = e.originalEvent.dataTransfer.files;
+                if (files.length > 0) {
+                    readFileContent(files[0]);
+                }
+            });
+        }
+
+        // 处理文件选择
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                readFileContent(file);
+            }
+        }
+
+        // 读取文件内容
+        function readFileContent(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                $('#tokenTextarea').val(e.target.result);
+                $('#parseTokensBtn').html('<i class="bi bi-check-circle"></i> 文件已加载，点击解析');
+            };
+            reader.onerror = function() {
+                alert('读取文件失败');
+            };
+            reader.readAsText(file);
+        }
+
+        // 解析令牌
+        function parseTokens() {
+            const tokenText = $('#tokenTextarea').val().trim();
+
+            if (!tokenText) {
+                alert('请输入或上传令牌内容');
+                return;
+            }
+
+            $('#parseTokensBtn').prop('disabled', true).html('<span class="spinner-border spinner-border-sm" role="status"></span> 解析中...');
+
+            $.ajax({
+                url: '/api/parse_tokens',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ token_text: tokenText }),
+                success: function(response) {
+                    console.log('解析令牌响应:', response);
+
+                    if (response.success) {
+                        const validCount = response.valid_tokens.length;
+                        const invalidCount = response.invalid_tokens.length;
+                        const currentTotal = response.current_total || 0;
+                        const maxAllowed = response.max_allowed || 20;
+                        const availableSlots = response.available_slots || 0;
+
+                        let message = `解析完成！\n`;
+                        message += `成功: ${validCount} 个，失败: ${invalidCount} 个\n`;
+                        message += `当前总数: ${currentTotal}/${maxAllowed} 个邮箱\n`;
+
+                        if (availableSlots <= 0 && validCount > 0) {
+                            message += `\n警告：已达到最大邮箱数量限制！`;
+                        }
+
+                        if (invalidCount > 0) {
+                            message += '\n\n失败的令牌：\n';
+                            response.invalid_tokens.slice(0, 3).forEach(token => {
+                                message += `第${token.line_num}行: ${token.reason}\n`;
+                            });
+                            if (invalidCount > 3) {
+                                message += `... 还有 ${invalidCount - 3} 个失败项`;
+                            }
+                        }
+
+                        alert(message);
+
+                        // 清空输入框
+                        $('#tokenTextarea').val('');
+                        $('#tokenFile').val('');
+
+                        // 如果有成功解析的令牌，刷新列表
+                        if (validCount > 0) {
+                            console.log(`成功解析 ${validCount} 个令牌，刷新邮箱列表`);
+                            // 延迟刷新，确保后端session已保存
+                            setTimeout(function() {
+                                loadEmailList();
+                            }, 800);
+                        }
+                    } else {
+                        alert('解析失败：' + response.message);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('解析令牌请求错误:', status, error);
+                    alert('网络错误，请稍后重试');
+                },
+                complete: function() {
+                    $('#parseTokensBtn').prop('disabled', false).html('<i class="bi bi-magic"></i> 解析令牌');
+                }
+            });
+        }
+
+        // 调试session功能
+        function debugSession() {
+            console.log('=== 调试 session 信息 ===');
+
+            $.ajax({
+                url: '/api/debug_session',
+                method: 'GET',
+                success: function(response) {
+                    console.log('Session调试信息:', response);
+
+                    let message = `Session调试信息：\n`;
+                    message += `Session ID: ${response.session_id}\n`;
+                    message += `邮箱配置数量: ${response.mail_configs_count} (最大允许: ${response.max_allowed})\n`;
+                    message += `Session键: ${response.session_keys.join(', ')}\n`;
+                    message += `邮箱列表: ${response.mail_configs_keys.join(', ')}\n`;
+                    message += `Session已修改: ${response.session_modified ? '是' : '否'}`;
+
+                    alert(message);
+                },
+                error: function(xhr, status, error) {
+                    console.error('调试session错误:', error);
+                    alert('调试session失败: ' + error);
+                }
+            });
+        }
+
+        // 加载邮箱列表
+        function loadEmailList() {
+            console.log('开始加载邮箱列表...');
+
+            $('#loadingEmails').removeClass('d-none');
+            $('#emptyListMessage').addClass('d-none');
+            $('#emailList').empty();
+
+            $.ajax({
+                url: '/api/get_mail_list',
+                method: 'GET',
+                success: function(response) {
+                    console.log('邮箱列表响应:', response);
+
+                    $('#loadingEmails').addClass('d-none');
+
+                    if (response.success && response.email_list && response.email_list.length > 0) {
+                        console.log('找到邮箱:', response.email_list.length, '个');
+                        response.email_list.forEach(function(email) {
+                            addEmailToList(email);
+                        });
+                        updateStats(response.email_list);
+
+                        // 显示限制提示
+                        if (response.total_count >= (response.max_allowed || 20)) {
+                            $('#limitWarning').removeClass('d-none');
+                            $('#currentCount').text(response.total_count);
+                        } else {
+                            $('#limitWarning').addClass('d-none');
+                        }
+                    } else {
+                        console.log('没有找到邮箱或响应格式错误');
+                        $('#emptyListMessage').removeClass('d-none');
+                        updateStats([]);
+                        $('#limitWarning').addClass('d-none');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('加载邮箱列表错误:', status, error);
+                    $('#loadingEmails').addClass('d-none');
+                    $('#emailList').html(`
+                        <div class="col-12">
+                            <div class="alert alert-danger">
+                                <i class="bi bi-exclamation-triangle"></i>
+                                加载邮箱列表失败: ${error}
+                            </div>
+                        </div>
+                    `);
+                }
+            });
+        }
+
+        // 添加邮箱到列表
+        function addEmailToList(email) {
+            console.log('添加邮箱到列表:', email.email_name);
+
+            const statusClass = getStatusClass(email.status);
+            const statusText = getStatusText(email.status);
+
+            // 转义邮箱名，防止XSS
+            const safeEmailName = escapeHtml(email.email_name);
+
+            const emailCard = `
+                <div class="col-12 col-sm-6 col-md-4 col-lg-3 email-card-container" data-email="${safeEmailName}">
+                    <div class="email-card">
+                        <div class="email-header">
+                            <div class="email-name" title="${email.email_name}">
+                                <i class="bi bi-envelope me-1"></i>${email.email_name}
+                            </div>
+                            <div class="email-status ${statusClass}">
+                                ${statusText}
+                            </div>
+                        </div>
+                        <div class="email-body">
+                            <div class="email-time">
+                                <i class="bi bi-clock me-1"></i>${email.import_time}
+                            </div>
+                            <div class="email-actions">
+                                <button class="email-btn btn-recent" onclick="readEmails('${safeEmailName}', 2)">
+                                    <i class="bi bi-envelope-plus"></i> 读取最近2封
+                                </button>
+                                <button class="email-btn btn-all" onclick="readEmails('${safeEmailName}', 0)">
+                                    <i class="bi bi-envelope-open"></i> 读取全部
+                                </button>
+                                <button class="email-btn btn-delete" onclick="deleteEmail('${safeEmailName}')">
+                                    <i class="bi bi-trash"></i> 删除
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            $('#emailList').append(emailCard);
+        }
+
+        // 获取状态样式
+        function getStatusClass(status) {
+            switch(status) {
+                case 'valid':
+                    return 'bg-success text-white';
+                case 'invalid':
+                    return 'bg-danger text-white';
+                case 'error':
+                    return 'bg-warning text-dark';
+                default:
+                    return 'bg-secondary text-white';
+            }
+        }
+
+        // 获取状态文本
+        function getStatusText(status) {
+            switch(status) {
+                case 'valid':
+                    return '有效';
+                case 'invalid':
+                    return '无效';
+                case 'error':
+                    return '错误';
+                default:
+                    return '未知';
+            }
+        }
+
+        // 读取邮件
+        function readEmails(emailName, limit) {
+            currentEmail = emailName;
+
+            $('#loadingEmail').removeClass('d-none');
+            $('#emailContent').empty();
+            $('#emailTabs').empty().hide();
+            $('#emailCountBadge').text('0 封邮件');
+
+            // 显示模态框
+            const emailModal = new bootstrap.Modal(document.getElementById('emailModal'));
+            $('#emailModalTitle').text(`${emailName} 的邮件`);
+            emailModal.show();
+
+            $.ajax({
+                url: '/api/read_emails',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    email_name: emailName,
+                    limit: limit
+                }),
+                success: function(response) {
+                    $('#loadingEmail').addClass('d-none');
+
+                    if (response.success) {
+                        displayEmails(response.emails, emailName);
+                        $('#emailCountBadge').text(`${response.count} 封邮件`);
+                    } else {
+                        $('#emailContent').html(`
+                            <div class="alert alert-danger">
+                                <i class="bi bi-exclamation-triangle"></i>
+                                ${response.message}
+                            </div>
+                        `);
+                    }
+                },
+                error: function() {
+                    $('#loadingEmail').addClass('d-none');
+                    $('#emailContent').html(`
+                        <div class="alert alert-danger">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            网络错误，请稍后重试
+                        </div>
+                    `);
+                }
+            });
+        }
+
+        // 显示邮件列表
+        function displayEmails(emails, emailName) {
+            let content = '';
+
+            if (emails.length === 0) {
+                content = `
+                    <div class="alert alert-info text-center">
+                        <i class="bi bi-info-circle fs-4"></i>
+                        <h5 class="mt-2">没有找到邮件</h5>
+                        <p class="mb-0">该邮箱没有邮件或邮件读取失败</p>
+                    </div>
+                `;
+            } else {
+                // 创建标签页
+                const tabs = $('#emailTabs');
+                tabs.empty();
+
+                emails.forEach(function(mail, index) {
+                    const tabId = `email-tab-${index}`;
+                    const contentId = `email-content-${index}`;
+
+                    // 添加标签页
+                    const isActive = index === 0 ? 'active' : '';
+
+                    tabs.append(`
+                        <div class="email-tab ${isActive}" data-tab="${tabId}" data-content="${contentId}">
+                            邮件 ${index + 1}
+                        </div>
+                    `);
+
+                    // 添加邮件内容
+                    const mailContent = mail.body || '<p class="text-muted">邮件内容为空</p>';
+
+                    content += `
+                        <div id="${contentId}" class="email-content-pane ${isActive ? '' : 'd-none'}">
+                            <div class="card">
+                                <div class="card-header bg-light py-2">
+                                    <div class="row align-items-center">
+                                        <div class="col-md-8">
+                                            <h6 class="mb-0" style="font-size: 0.9rem;">
+                                                <strong>主题:</strong> ${escapeHtml(mail.subject)}
+                                            </h6>
+                                        </div>
+                                        <div class="col-md-4 text-md-end">
+                                            <small class="text-muted" style="font-size: 0.75rem;">${mail.mail_dt}</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="card-body p-3">
+                                    <div class="row mb-2">
+                                        <div class="col-md-6">
+                                            <p class="mb-1" style="font-size: 0.85rem;"><strong>发件人:</strong> ${escapeHtml(mail.mail_from)}</p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <p class="mb-1" style="font-size: 0.85rem;"><strong>收件人:</strong> ${escapeHtml(mail.mail_to)}</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="mt-3">
+                                        <h6 class="border-bottom pb-2" style="font-size: 0.9rem;">邮件内容：</h6>
+                                        <div class="mt-3">
+                                            <iframe
+                                                id="iframe-${index}"
+                                                class="email-content-iframe"
+                                                srcdoc="${escapeForIframe(mailContent)}"
+                                                title="邮件内容"
+                                            ></iframe>
+                                        </div>
+                                        <div class="mt-2 text-end">
+                                            <small class="text-muted" style="font-size: 0.75rem;">
+                                                <i class="bi bi-code-slash"></i>
+                                                ${mail.has_html ? 'HTML格式' : '纯文本格式'}
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                tabs.show();
+
+                // 绑定标签页点击事件
+                $('.email-tab').click(function() {
+                    const tabId = $(this).data('tab');
+                    const contentId = $(this).data('content');
+
+                    // 移除所有激活状态
+                    $('.email-tab').removeClass('active');
+                    $('.email-content-pane').addClass('d-none');
+
+                    // 激活当前标签
+                    $(this).addClass('active');
+                    $(`#${contentId}`).removeClass('d-none');
+                });
+            }
+
+            $('#emailContent').html(content);
+        }
+
+        // 删除邮箱
+        function deleteEmail(emailName) {
+            if (!confirm(`确定要删除邮箱 ${emailName} 吗？`)) {
+                return;
+            }
+
+            $.ajax({
+                url: '/api/delete_email',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ email_name: emailName }),
+                success: function(response) {
+                    if (response.success) {
+                        loadEmailList();
+                    } else {
+                        alert('删除失败：' + response.message);
+                    }
+                },
+                error: function() {
+                    alert('网络错误，请稍后重试');
+                }
+            });
+        }
+
+        // 清空所有邮箱
+        function clearAllEmails() {
+            if (!confirm('确定要清空所有邮箱吗？此操作不可撤销！')) {
+                return;
+            }
+
+            $.ajax({
+                url: '/api/clear_all',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({}),
+                success: function(response) {
+                    if (response.success) {
+                        loadEmailList();
+                    } else {
+                        alert('清空失败：' + response.message);
+                    }
+                },
+                error: function() {
+                    alert('网络错误，请稍后重试');
+                }
+            });
+        }
+
+        // 更新统计信息
+        function updateStats(emailList = []) {
+            $('#emailCount').text(emailList.length);
+
+            const validCount = emailList.filter(email => email.status === 'valid').length;
+            $('#validCount').text(validCount);
+
+            // 更新限制提示
+            if (emailList.length >= 20) {
+                $('#limitWarning').removeClass('d-none');
+                $('#currentCount').text(emailList.length);
+            }
+        }
+
+        // HTML转义函数
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 为iframe转义内容
+        function escapeForIframe(html) {
+            if (!html) return '';
+            return html
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;')
+                .replace(/\n/g, ' ')
+                .replace(/\r/g, ' ');
+        }
+    </script>
+</body>
+</html>
